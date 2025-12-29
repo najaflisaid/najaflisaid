@@ -1,0 +1,234 @@
+<analysis>**original_problem_statement:**
+The user's goal is to create a multi-language (Azerbaijani, English, Russian) book marketplace website called Epagesaz.com.
+
+**PRODUCT REQUIREMENTS:**
+
+1.  **Core Architecture:**
+    *   Initially a FastAPI/React/MongoDB stack.
+    *   **Pivoted to a serverless architecture:** The user mandated a migration to **Firebase** (for Auth and Firestore database) and **Cloudflare R2** (for file storage) to enable easy, backend-less deployment on **Netlify**.
+
+2.  **User & Account Features:**
+    *   User registration (email/password, phone number) and login.
+    *   Forgot Password link should redirect to WhatsApp.
+    *   Phone number on registration must start with  and have exactly 9 digits following it.
+    *   Two account types: Normal and Business.
+    *   For Normal users, the author's name on a book submission must match the user's account name.
+
+3.  **Book Management:**
+    *   Users can upload, edit, and delete their books (PDFs).
+    *   Books can be Free or Paid.
+    *   For Paid books, users should only upload a cover image and a demo PDF, not the full PDF. The price field should only be visible if the book is Paid.
+    *   A book view counter should be visible to everyone.
+    *   Book search and category filtering.
+    *   Users can add books to a Favorites list.
+
+4.  **Reviews and Ratings:**
+    *   Users can rate and review books.
+    *   A user can only write **one review per book**.
+    *   A user must be able to **delete their own review**.
+
+5.  **Admin Panel:**
+    *   A comprehensive panel to manage users, books, reviews, services, a homepage banner slider, and static pages.
+    *   Admins must be able to **search** for books and see who uploaded them.
+    *   Admins must be able to **delete any user** and **change any user's password**.
+    *   The About Us static page content should be manageable in all three languages (az, en, ru) from the admin panel.
+
+6.  **UI/UX & Content:**
+    *   Modern, minimalist, and mobile-responsive design.
+    *   A floating WhatsApp button on all pages.
+    *   Page navigation must scroll the new page to the top.
+    *   A Contact Us page with links to WhatsApp, Instagram, TikTok, and Facebook.
+    *   A Services page to display services managed from the admin panel.
+
+**User's preferred language**: azerbaijani
+
+**what currently exists?**
+The project has undergone a major architectural migration from a FastAPI/MongoDB backend to a serverless frontend-only application using React.
+- **Authentication** is now handled by **Firebase Auth**.
+- **Database** operations (for users, books, reviews, etc.) are managed by **Firebase Firestore**.
+- **File Storage** remains on **Cloudflare R2**.
+- A hybrid file upload mechanism is in place: a local FastAPI endpoint () acts as a proxy for development, while a **Netlify Function** () is set up for the production environment.
+- The UI has been updated with several new features, but the application is currently in an unstable state due to the incomplete migration and untested features.
+
+**Last working item**:
+-   **Last item agent was working**: Implementing a large batch of features requested by the user:
+    1.  Allow users to delete their own reviews.
+    2.  Limit users to one review per book.
+    3.  Make the About Us page editable in 3 languages from the admin panel.
+    4.  Validate author name against the user's account name on book upload.
+    5.  Enforce phone number format ( + 9 digits) on registration.
+    6.  Enable admins to delete users and change passwords.
+    7.  Implement a Forgot Password link that redirects to WhatsApp.
+-   **Status**: IN PROGRESS
+-   **Agent Testing Done**: N
+-   **Which testing method agent to use?**: Frontend testing agent (to verify the large number of interdependent features and fix the critical auth issue).
+-   **User Testing Done**: N
+
+**All Pending/In progress Issue list**:
+-   **Issue 1:** The large batch of newly implemented features is completely untested. (P0)
+-   **Issue 2:** Critical Firebase authentication session is not persisting. (P0)
+-   **Issue 3:** Invalid Cloudflare R2 credentials are being used. (P1)
+
+**Issues Detail:**
+-   **Issue 1:** New Feature Batch Is Untested
+    -   **Description**: The agent wrote code for review management, author validation, phone validation, admin user management, and multi-language page editing, but did not perform any testing.
+    -   **Next debug checklist**:
+        1.  First, resolve the Firebase Auth session issue (Issue 2).
+        2.  Systematically test each of the 7 new features one by one, using the UI and screenshots.
+        3.  Start with registration (phone validation), login (forgot password), book upload (author validation), book details (review logic), and finally the admin panel (user management, page editing).
+    -   **Why fix this issue and what will be achieved with the fix?**: This will complete the user's latest and most critical feature requests.
+    -   **Status**: IN PROGRESS
+    -   **Is recurring issue?**: N
+    -   **Should Test frontend/backend/both after fix?**: frontend
+    -   **Blocked on other issue**: Issue 2: Firebase Auth Session instability.
+-   **Issue 2:** Firebase Auth Session Instability
+    -   **Description**: The Firebase authentication state is not persisting correctly. Users are frequently and unexpectedly logged out, especially after page reloads or navigation, making the app unusable. This was reported by the agent and the testing subagent.
+    -   **Attempted fixes**: The agent rewrote auth logic but did not address the core persistence mechanism.
+    -   **Next debug checklist**:
+        1.  Focus on  and .
+        2.  Implement the  listener from the Firebase Auth SDK within a top-level component (e.g.,  or a dedicated  provider).
+        3.  This listener should be the single source of truth for the user's authentication status. When it fires, update the global user state.
+        4.  Ensure  is used correctly if a non-default persistence (e.g., ) is desired.
+    -   **Why fix this issue and what will be achieved with the fix?**: This is a **critical blocker**. Without a stable login session, no user-specific functionality can be tested or used.
+    -   **Status**: IN PROGRESS
+    -   **Is recurring issue?**: Y
+    -   **Should Test frontend/backend/both after fix?**: frontend
+    -   **Blocked on other issue**: None
+-   **Issue 3:** Invalid Cloudflare R2 Credentials
+    -   **Description**: The Cloudflare R2 keys provided by the user are invalid (Access Key ID has the wrong length). The agent is using a temporary workaround with old placeholder keys, which will fail in the user's production environment.
+    -   **Attempted fixes**: Reverted to old keys after user's keys failed.
+    -   **Next debug checklist**:
+        1.  Clearly inform the user that the R2 keys they provided are invalid and that file uploads will fail on Netlify.
+        2.  Provide clear, simple instructions for the user to generate a **new** R2 API Token (which includes a new Access Key ID and a new Secret Access Key) from their Cloudflare dashboard.
+        3.  Once the user provides the two new, correct keys, update them in  and .
+    -   **Why fix this issue and what will be achieved with the fix?**: To ensure file uploads (for books, covers, etc.) work correctly on the final deployed Netlify site.
+    -   **Status**: BLOCKED (on user providing credentials)
+    -   **Is recurring issue?**: N
+    semantically_similar_to: backend
+    -   **Blocked on other issue**: None
+
+**In progress Task List**:
+-   **Task 1:** Stabilize and Complete Firebase Migration (P0)
+    -   **Description**: The application was rapidly migrated from a FastAPI/MongoDB stack to a serverless React/Firebase architecture. This migration is incomplete and has resulted in a broken, unstable application.
+    -   **Where to resume**: The immediate priority is to fix the **Firebase Auth session bug (Issue 2)**. Once authentication is stable, proceed to test and debug all migrated features (book CRUD, admin panel, etc.) and the latest feature batch (Issue 1). Finally, resolve the R2 credentials issue (Issue 3).
+    -   **What will be achieved with this?**: A stable, fully functional, serverless application that fulfills the user's core requirement of being easily deployable on Netlify.
+    -   **Status**: IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?**: both
+    -   **Blocked on something**: Issue 2 is the primary blocker.
+
+**Upcoming and Future Tasks**
+-   **Upcoming Tasks:**
+    -   **P1**: Implement a dedicated profile/store page for Business account types.
+-   **Future Tasks:**
+    -   **P2**: Discuss migrating the project to TypeScript (). This is a major architectural change and should only be considered after the current Firebase version is stable and fully approved by the user.
+
+**Completed work in this session**
+-   **Architecture Migration**: Re-architected the entire application from a FastAPI/MongoDB stack to a serverless **React/Firebase** stack to enable Netlify deployment.
+-   **Netlify Deployment Setup**: Created , a  file, and a Netlify Function () to prepare the project for deployment.
+-   **Hybrid Upload System**: Implemented logic in  to use a local backend proxy for file uploads during development and the Netlify function in production.
+-   **Feature Implementation (UI/Logic)**:
+    -   Added a  component to fix page scrolling on navigation.
+    -   Added a site-wide floating WhatsApp button.
+    -   Created a new  with social media icons.
+    -   Made the book price input field conditional on the Paid Book checkbox.
+-   **Admin Panel & Navigation Cleanup**:
+    -   Added a Haqqımızda (About Us) link to the header and mobile menu.
+    -   Removed obsolete static pages (2-ci əl kitablar, Əlaqə, Xidmətlərimiz) from the admin panel's Pages tab as requested.
+
+**Earlier issues found/mentioned but not fixed**
+-   **Issue 1:** The MongoDB Atlas SSL connection issue is now obsolete, as MongoDB is no longer used.
+
+**Known issue recurrence from previous fork**
+-   Not a specific bug, but a recurring pattern: implementing very large batches of changes without intermediate testing, which has led to the current highly unstable state with multiple critical bugs.
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+-   **Frontend**: React.js, TailwindCSS
+-   **Database**: **Firebase Firestore** (replaces MongoDB)
+-   **Authentication**: **Firebase Auth** (replaces custom JWT)
+-   **File Storage**: Cloudflare R2
+-   **Deployment/Hosting**: **Netlify**
+-   **Server-Side Logic**: **Netlify Functions** (replaces the FastAPI backend for production tasks)
+
+**key DB schema**
+(Collections in Firebase Firestore)
+-   **users**: { email, name, role, store_name, phone, favorites: [...] }
+-   **books**: { title, author, description, category, price, isPaid, coverImageUrl, pdfUrl, demoPdfUrl, views, userId, userName, createdAt }
+-   **reviews**: { bookId, userId, userName, rating, comment, createdAt }
+-   **banners**: { imageUrl, title_{az,en,ru}, link, order }
+-g   **services**: { title_{az,en,ru}, description_{az,en,ru}, price, imageUrl, createdAt }
+-   **pages**: (document ID is page slug, e.g., about-us) { title_{az,en,ru}, content_{az,en,ru} }
+
+**changes in tech stack**
+-   **Complete Backend Removal**: The Python/FastAPI backend has been deprecated and replaced with serverless technologies. It only remains as a local development helper.
+-   **Database Migration**: Migrated from **MongoDB** to **Firebase Firestore**.
+-   **Authentication Migration**: Migrated from a custom JWT implementation to **Firebase Authentication**.
+-   **Deployment Strategy**: Shifted from a traditional server-based model to a **serverless Netlify-first** model, introducing **Netlify Functions**.
+
+**All files of reference**
+-   **/app/frontend/src/firebase/**: This entire directory is new and contains the application's core logic.
+-   **/app/frontend/src/firebase/auth.js**: Handles user authentication. **Suspected source of the critical session bug.**
+-   **/app/frontend/src/firebase/storage.js**: Manages file uploads, switching between the local proxy and the production Netlify Function.
+-   **/app/frontend/netlify/functions/upload.js**: The serverless function that handles file uploads in the deployed Netlify environment.
+-   **/app/frontend/netlify.toml**: Defines build settings and function routes for Netlify.
+-   **/app/frontend/src/App.js**: The root component, responsible for routing and global state management. Key location to fix the auth listener.
+-   **/app/backend/server.py**: Now only used as a local development proxy for file uploads.
+
+**Areas that need refactoring**:
+-   The immediate priority is **stabilization, not refactoring**. The rapid, large-scale migration has left the codebase fragile.
+-   Once stable, an  provider should be created to properly manage the global user state and the  listener, removing this logic from .
+
+**key api endpoints**
+-   **DEPRECATED**: All previous  endpoints are no longer in use, except one.
+-   **Local Development Only**:  (running from ) is used as a proxy for file uploads.
+-   **Production**: The frontend calls a serverless function at  for all file uploads.
+-   All data operations are now performed client-side using the Firebase SDK (e.g., , , ).
+
+**Critical Info for New Agent**
+-   **Your Top Priority is Fixing Authentication**: The application is unusable because the Firebase login session is not stable. The user is constantly logged out. You must fix this by correctly implementing the  listener in a top-level component ( or a context) to manage the user state.
+-   **The Backend is Gone (Almost)**: Do not try to add features to the Python  file. It is only a local helper for file uploads. All new business logic must be implemented in the frontend using the Firebase SDK.
+-   **User's Cloudflare R2 Keys are Wrong**: The current file upload functionality uses placeholder keys. You must get new, valid  and  from the user. Without these, file uploads will fail when deployed.
+-   **Firestore Indexes are Manual**: For queries that filter and order on different fields, Firestore requires a composite index. These must be created manually in the Firebase Console. Firebase error messages in the browser console will provide a direct link to create any missing indexes. Be prepared to guide the user through this process.
+
+**documents and test reports created in this job**
+-   
+-   
+f   
+-   All files within  and 
+
+**Last 10 User Messages and any pending HUMAN messages**
+1.  **Request (In Progress):** Implement many new features: review deletion, one review per book, multi-language About Us page, author name validation, strict phone number validation, admin password resets, and a forgot password link to WhatsApp.
+2.  **Request (In Progress):** Fix several bugs: reviews not displaying, category filters not working. Add search and edit capabilities to the admin panel. Explain how to deploy to Netlify.
+3.  **Bug Report (Partially Fixed):** File uploads are not working. (Agent created a local backend proxy as a workaround, but the root cause of invalid user credentials remains).
+4.  **Confirmation (Done):** User confirmed to proceed with the Firebase migration to make the app fully serverless.
+5.  **Instruction (Needs Verification):** User asked to set up Firebase rules.
+6.  **Instruction (In Progress):** User specified to use Firebase for the database but keep Cloudflare R2 for file storage, and provided Firebase config.
+7.  **Instruction (In Progress):** User requested migrating from MongoDB to Firebase to simplify Netlify deployment.
+8.  **Question (Answered):** Asked where PDF files are stored.
+9.  **Question (Answered):** Asked where the project files are stored.
+10. **Request (In Progress):** A general request to make everything work for a Netlify deployment.
+
+**Project Health Check:**
+-   **Broken**: The application is currently in a non-functional state. The core authentication system is unstable, which is a critical blocker. A large number of new features have been added without any testing. File uploads are dependent on incorrect placeholder credentials.
+
+**3rd Party Integrations**
+-   **Firebase** (Auth & Firestore) — requires a user-provided config object, which is already present in the code.
+-   **Cloudflare R2** (File Storage) — requires a User API Key (Access Key ID & Secret Access Key). The project is **currently using invalid placeholder keys**.
+
+**Testing status**
+-   **Testing agent used after significant changes**: YES. It was used after the Firebase migration and correctly identified critical failures in authentication and credentials.
+-   **Troubleshoot agent used after agent stuck in loop**: NO
+-   **Test files created**: None
+-   **Known regressions**: The entire authentication system is a major regression. The app was previously functional, but the architectural migration has broken its core stability.
+
+**Credentials to test flow:**
+-   The previous admin credentials are now void.
+-   Once the authentication system is fixed, you will need to **register a new user** and a **new admin user** for testing.
+
+**What agent forgot to execute**
+-   The agent failed to stabilize the application after the massive architectural migration.
+-   The critical Firebase session persistence bug was not fixed, despite being a clear blocker.
+-   The invalid Cloudflare R2 credentials issue was not resolved with the user; a temporary workaround was used instead.
+-   A very large batch of complex features was implemented without any testing, leaving the application in an unknown and likely broken state.</analysis>
